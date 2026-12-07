@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Job Refills</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Montserrat:wght@600;700;800&display=swap">
+<style>
+/* VOICE everyday tool for a student project, friendly and exact
+   IDEA a refill shelf: every bottle you save lands on it
+   PICTURE the shelf of reused bottles in the top band, filling as refills are logged
+   COLOUR reef green field, white ground, amber for the thing that matters (same as the deck)
+   TYPE Montserrat 700 titles + DM Sans text
+   LAYOUT green band with title + shelf, tab bar, then one working panel; phone stacks title, shelf, tabs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1f1b);--ink:light-dark(#17201e,#e8efec);--mut:light-dark(#5b6864,#9fb2ac);--g:#0e7c66;--gd:light-dark(#10302a,#081a16);--am:#f2a541;--tint:light-dark(#e6f1ed,#15332c);--line:light-dark(#d9e2df,#24443c);--card:light-dark(#f6f8f7,#122a24);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,system-ui,sans-serif;line-height:1.1;letter-spacing:-.02em;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--am);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--gd);color:#fff}
+.top .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:end;padding-top:28px;padding-bottom:0}
+.top h1{font-size:clamp(32px,4.4vw,48px);text-wrap:balance}
+.top p{color:#b9ccc6;margin:10px 0 0;max-width:34em}
+.stats{display:flex;flex-wrap:wrap;gap:22px;margin:22px 0 26px}
+.stats b{display:block;font:700 30px/1 Montserrat,sans-serif;color:var(--am);white-space:nowrap}
+.stats span{font-size:14px;color:#b9ccc6}
+.shelf{position:relative;height:230px}
+.shelf svg{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:700px){.top .wrap{grid-template-columns:minmax(0,1fr);gap:8px}.shelf{height:170px}.stats{margin-bottom:12px}}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1>Second Job Refills</h1>
+      <p>Recipes, fit checks and leak tests for 3D-printed bottle adapters. Every refill you log puts a bottle back on the shelf.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="shelf" aria-label="Shelf of reused bottles"><svg id="shelf" role="img"></svg></div>
+  </div>
+</header>
+
+<style>
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.tabs a{flex:none;display:block;padding:14px clamp(8px,1.6vw,14px) 12px;color:var(--mut);text-decoration:none;font-weight:700;border-bottom:3px solid transparent;min-height:44px}
+nav.tabs a[aria-current=page]{color:var(--ink);border-color:var(--g)}
+main{padding:28px 0 64px}
+section[data-view]{display:none}
+section[data-view].on{display:block}
+.h2row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.h2row h2{font-size:clamp(26px,3vw,34px)}
+.lede{color:var(--mut);margin:6px 0 0;max-width:42em}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+.btn{border:0;border-radius:10px;background:var(--g);color:#fff;font-weight:700;padding:11px 18px;min-height:44px}
+.btn.alt{background:var(--tint);color:var(--ink)}
+.btn.am{background:var(--am);color:#17201e}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--tint);color:var(--g);white-space:nowrap}
+:root[data-theme=dark] .tag{color:#7fd6c2}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tag{color:#7fd6c2}}
+input[type=text],input[type=number],input[type=date],input[type=search],select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;min-height:44px}
+label.f{display:block;font-size:14px;font-weight:700;margin-bottom:4px}
+.small{font-size:14px;color:var(--mut)}
+</style>
+<nav class="tabs" aria-label="Sections"><div class="wrap" id="tabs">
+  <a href="#recipes">Recipes</a><a href="#fit">Fit finder</a><a href="#tests">Leak tests</a><a href="#impact">Impact</a><a href="#about">About</a>
+</div></nav>
+
+<main class="wrap">
+
+<style>
+.rgrid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:24px;align-items:start}
+.rlist{display:grid;gap:8px}
+.ritem{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-height:64px}
+.ritem[aria-current=true]{border-color:var(--g);background:var(--tint)}
+.ritem svg{width:44px;height:44px}
+.ritem b{display:block;line-height:1.25}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.rd h3{font-size:28px;margin:6px 0 4px}
+.sizes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 6px}
+.sizes input{width:110px}
+table.ing{width:100%;border-collapse:collapse;margin:8px 0 18px}
+.ing td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.ing td.amt{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+.ing td.us{text-align:right;white-space:nowrap;color:var(--mut);width:1%}
+ol.steps{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px}
+ol.steps li label{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;padding:10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);cursor:pointer}
+ol.steps input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--g)}
+ol.steps input:checked+span{color:var(--mut);text-decoration:line-through}
+.warn{border-left:0;background:color-mix(in srgb,var(--am) 18%,var(--bg));border-radius:12px;padding:14px 16px;margin-bottom:18px}
+.warn ul{margin:6px 0 0;padding-left:20px}
+@media(max-width:760px){.rgrid{grid-template-columns:minmax(0,1fr)}.rlist{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
+</style>
+<section data-view="recipes">
+  <div class="h2row"><div><h2>Make what goes inside</h2><p class="lede">Non-toxic refills from a few cheap ingredients. Pick your bottle size and every amount scales.</p></div></div>
+  <div class="rgrid">
+    <div>
+      <input type="search" id="q" placeholder="Search recipes or ingredients" aria-label="Search recipes" style="margin-bottom:10px">
+      <div class="filters" id="filters"></div>
+      <div class="rlist" id="rlist"></div>
+    </div>
+    <article class="panel rd" id="rd" aria-live="polite"></article>
+  </div>
+</section>
+
+<style>
+.fgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px;align-items:start}
+.fform{display:grid;gap:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.result{background:var(--gd);color:#fff;border-radius:14px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:18px;align-items:center}
+.result .big{font:800 clamp(40px,6vw,60px)/1 Montserrat,sans-serif;color:var(--am);white-space:nowrap}
+.result p{margin:8px 0 0;color:#cfe0da}
+.result svg{width:100%;height:auto}
+.specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px;margin-top:16px}
+.specs div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.specs b{display:block;font-family:Montserrat,sans-serif}
+@media(max-width:760px){.fgrid{grid-template-columns:minmax(0,1fr)}.result{grid-template-columns:minmax(0,1fr) 110px}}
+</style>
+<section data-view="fit">
+  <div class="h2row"><div><h2>Will my adapter fit this bottle?</h2><p class="lede">Put your calipers on the outside of the threads (T) and the neck below them (E). The finder matches the nearest standard neck finish and tells you what to print.</p></div></div>
+  <div class="fgrid">
+    <form class="panel fform" id="fitform">
+      <div><label class="f" for="btype">Bottle type</label>
+        <select id="btype"><option value="soda">Water or soda bottle</option><option value="sauce">Sauce or condiment bottle</option><option value="care">Shampoo, lotion or soap bottle</option><option value="jar">Glass jar</option><option value="glass">Glass bottle (screw top)</option></select></div>
+      <div class="two">
+        <div><label class="f" for="tmm">T, thread diameter (mm)</label><input type="number" id="tmm" step="0.1" min="10" max="80" value="27.4"></div>
+        <div><label class="f" for="emm">E, root diameter (mm)</label><input type="number" id="emm" step="0.1" min="8" max="78" value="25.1"></div>
+      </div>
+      <div><label class="f" for="pump">Pump you are attaching</label>
+        <select id="pump"><option value="24">24/410 pump head (our kit)</option><option value="28">28/410 pump head</option><option value="20">20/410 pump head</option></select></div>
+      <p class="small" style="margin:0">Starting values are an example. Replace them with your own caliper readings.</p>
+    </form>
+    <div>
+      <div class="result" id="fitres" aria-live="polite"></div>
+      <div class="specs">
+        <div><b>Print it in PETG</b><span class="small">Better than PLA with water and soap. Typical nozzle 230 to 250 °C, bed 70 to 85 °C; check your filament box.</span></div>
+        <div><b>Solid around the threads</b><span class="small">Use 4 or more walls and 0.12 to 0.16 mm layers so the threads come out sharp and don't weep.</span></div>
+        <div><b>Leave clearance</b><span class="small">Printed internal threads run tight. Start with 0.3 to 0.4 mm extra on the radius and tune after one test print.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.tgrid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:24px;align-items:start}
+.tform{display:grid;gap:12px}
+.pass{display:flex;flex-wrap:wrap;gap:24px;margin-bottom:14px}
+.pass b{display:block;font:800 34px/1 Montserrat,sans-serif;color:var(--g);white-space:nowrap}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 18px}
+.bar i{display:block;height:100%;background:var(--g)}
+.scroll{overflow-x:auto}
+table.log{width:100%;border-collapse:collapse;font-size:15px}
+.log th{text-align:left;font-size:13px;color:var(--mut);font-weight:700;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.log td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.log td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ok{color:var(--g);font-weight:700}
+:root[data-theme=dark] .ok{color:#7fd6c2}
+.no{color:var(--bad);font-weight:700}
+.x{border:0;background:none;color:var(--mut);min-height:36px;padding:0 6px}
+.rowbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.copied{color:var(--g);font-weight:700;align-self:center}
+@media(max-width:820px){.tgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px;text-align:left}}
+</style>
+<section data-view="tests">
+  <div class="h2row"><div><h2>Leak test log</h2><p class="lede">Fill, screw on, hold upside down, pump over a paper towel. A test passes only if the towel stays dry. Every row here is evidence for your presentation.</p></div></div>
+  <div class="tgrid">
+    <form class="panel tform" id="tform">
+      <div class="two"><div><label class="f" for="tdate">Date</label><input type="date" id="tdate"></div>
+      <div><label class="f" for="tver">Version</label><input type="text" id="tver" value="v1"></div></div>
+      <div class="two"><div><label class="f" for="tad">Adapter</label><select id="tad"><option>Pump cap</option><option>Watering spout</option><option>Liquid pourer</option></select></div>
+      <div><label class="f" for="tmat">Material</label><select id="tmat"><option>PLA</option><option>PETG</option></select></div></div>
+      <div class="two"><div><label class="f" for="toring">O-ring</label><select id="toring"><option>Yes</option><option>No</option></select></div>
+      <div><label class="f" for="tsec">Seconds upside down</label><input type="number" id="tsec" min="0" value="60"></div></div>
+      <div class="two"><div><label class="f" for="tpumps">Pumps</label><input type="number" id="tpumps" min="0" value="20"></div>
+      <div><label class="f" for="tdrips">Drips seen</label><input type="number" id="tdrips" min="0" value="0"></div></div>
+      <div><label class="f" for="tnote">What happened</label><textarea id="tnote" rows="2" placeholder="Where did it leak? What will you change?"></textarea></div>
+      <button class="btn" type="submit">Save test</button>
+    </form>
+    <div>
+      <div class="pass" id="tsum"></div>
+      <div class="bar"><i id="tbar"></i></div>
+      <div class="scroll"><table class="log stack" id="tlog"></table></div>
+      <div class="rowbtns"><button class="btn alt" id="tcsv" type="button">Copy as CSV</button><button class="btn alt" id="tsamp" type="button">Remove sample rows</button><span class="copied" id="tmsg" role="status"></span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.igrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px;margin-bottom:24px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.kpi b{display:block;font:800 clamp(34px,4vw,46px)/1 Montserrat,sans-serif;color:var(--g);white-space:nowrap}
+:root[data-theme=dark] .kpi b{color:#7fd6c2}
+.logrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) auto;gap:12px;align-items:end}
+ul.hist{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:6px}
+ul.hist li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:8px 0}
+@media(max-width:600px){.logrow{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section data-view="impact">
+  <div class="h2row"><div><h2>What your bottles have saved</h2><p class="lede">Each refill is one store-bought bottle you didn't buy. Weigh one empty store bottle on a kitchen scale and the app turns refills into grams of plastic.</p></div></div>
+  <div class="igrid" id="kpis"></div>
+  <div class="panel">
+    <form class="logrow" id="iform">
+      <div><label class="f" for="ibottle">Bottle</label><input type="text" id="ibottle" placeholder="Old kombucha bottle" required></div>
+      <div><label class="f" for="irec">Filled with</label><select id="irec"></select></div>
+      <button class="btn" type="submit">Log refill</button>
+    </form>
+    <div class="two" style="margin-top:14px">
+      <div><label class="f" for="igram">Empty store bottle weight (g)</label><input type="number" id="igram" min="0" step="1" placeholder="Weigh one, then type it here"></div>
+      <div style="align-self:end"><button class="btn alt" type="button" id="ireset">Clear my refills</button> <span class="small" id="iconfirm"></span></div>
+    </div>
+    <ul class="hist" id="hist"></ul>
+  </div>
+</section>
+
+<style>
+.agrid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:24px;align-items:start}
+.loop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+.loop div{background:var(--tint);border-radius:12px;padding:14px}
+.loop b{display:block;font-family:Montserrat,sans-serif}
+.qr{background:#fff;border-radius:14px;padding:18px;display:grid;place-items:center;min-height:240px;color:#17201e}
+.qr canvas,.qr img{max-width:100%;height:auto}
+ul.safe{padding-left:20px;margin:8px 0 0}
+@media(max-width:820px){.agrid{grid-template-columns:minmax(0,1fr)}.loop{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section data-view="about">
+  <div class="agrid">
+    <div>
+      <h2 style="font-size:clamp(26px,3vw,34px)">Give the bottle a second job</h2>
+      <p class="lede">Hawaii's HI-5 program got back 52% of deposit bottles in 2025, down from 66% in 2016. Our project skips the recycling step: a 3D-printed adapter turns a bottle you'd throw out into a soap pump, a watering spout or a pourer, and this app tells you what to fill it with.</p>
+      <div class="loop">
+        <div><b>Collect</b><span class="small">An empty bottle from the bin</span></div>
+        <div><b>Measure</b><span class="small">Calipers on the neck</span></div>
+        <div><b>Print</b><span class="small">The matching adapter in PETG</span></div>
+        <div><b>Refill</b><span class="small">A recipe from this app</span></div>
+      </div>
+      <div class="panel">
+        <h3 style="font-size:20px">Safety rules for every refill</h3>
+        <ul class="safe">
+          <li>Label every bottle with what's inside and the date you made it.</li>
+          <li>Never reuse a bottle that held bleach, pesticide, motor oil or medicine.</li>
+          <li>Never mix bleach with vinegar or ammonia. Don't store vinegar and hydrogen peroxide in the same bottle.</li>
+          <li>Keep refills away from small kids and out of food and drink bottles they might mistake.</li>
+          <li>Printed parts aren't certified food-safe. Wash them in hot soapy water and keep them for cleaning products.</li>
+        </ul>
+      </div>
+      <p class="small" style="margin-top:14px">Made by Edward Kim and Skylor Chan for Ke Kilohana: Circular Economy. Free and open source. Stat source: Container Recycling Institute, reported by Hawaii Tribune-Herald (2026).</p>
+    </div>
+    <div class="panel">
+      <h3 style="font-size:20px">Share this app</h3>
+      <p class="small">Paste this app's web address to make a QR code for the pop-up or your last slide.</p>
+      <label class="f" for="qurl">Link</label>
+      <input type="text" id="qurl" placeholder="https://your-site.netlify.app" inputmode="url">
+      <div class="rowbtns"><button class="btn" type="button" id="qgo">Make QR code</button></div>
+      <div class="qr" id="qr" style="margin-top:14px"><span class="small" style="color:#5b6864">Your code will appear here</span></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("sj_" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("sj_" + k, JSON.stringify(v)); } catch (e) {} },
+};
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+
+const RECIPES = [
+  { id: "hand", name: "Liquid hand soap", ad: "Pump", time: "5 min", base: 250,
+    ing: [["Distilled or boiled, cooled water", 120], ["Liquid castile soap", 120], ["Vegetable glycerin (optional, softer hands)", 5], ["Essential oil (optional)", 0, 10]],
+    steps: ["Pour the water into the bottle first so the soap doesn't foam up.", "Add the castile soap and the glycerin.", "Swirl gently to mix. Shaking makes foam that takes hours to settle.", "Add essential oil drops if you want a scent, then swirl again.", "Screw on the pump adapter and pump a few times to prime it."],
+    warn: ["Water-based soap has no preservative. Make small batches and use within about 2 weeks.", "Essential oils can irritate skin. Skip them for kids or sensitive skin."], keeps: "About 2 weeks" },
+  { id: "dish", name: "Castile dish soap", ad: "Pump", time: "5 min", base: 250,
+    ing: [["Liquid castile soap", 180], ["Water", 60], ["Vegetable glycerin", 5]],
+    steps: ["Add the water, then the castile soap.", "Add glycerin and swirl gently.", "Screw on the pump adapter. Use one or two pumps in a sink of warm water."],
+    warn: ["It is thinner than store dish soap and makes fewer suds. It still cleans.", "Don't add vinegar. Vinegar and castile soap curdle into a greasy mess."], keeps: "About 1 month" },
+  { id: "apc", name: "All-purpose castile cleaner", ad: "Pourer", time: "3 min", base: 500,
+    ing: [["Water", 470], ["Liquid castile soap", 30], ["Tea tree or lemon oil (optional)", 0, 10]],
+    steps: ["Pour the water into the bottle.", "Add the castile soap and swirl.", "Pour a little onto a damp cloth and wipe counters, sinks and tables.", "Rinse sticky spots with plain water."],
+    warn: ["Don't mix with vinegar in the same bottle.", "Test a hidden spot first on painted or unsealed surfaces."], keeps: "About 1 month" },
+  { id: "vin", name: "Vinegar glass and counter cleaner", ad: "Pourer", time: "2 min", base: 500,
+    ing: [["White vinegar", 250], ["Water", 250]],
+    steps: ["Pour equal parts vinegar and water into the bottle.", "Pour onto a cloth or paper towel and wipe glass, mirrors and laminate counters.", "The vinegar smell fades as it dries."],
+    warn: ["Never use on marble, granite or other natural stone. The acid etches it.", "Never mix with bleach. The combination releases chlorine gas."], keeps: "Months" },
+  { id: "scrub", name: "Baking soda scrub", ad: "Jar", time: "3 min", base: 150,
+    ing: [["Baking soda", 120], ["Liquid castile soap", 30], ["Water, a little at a time", 10]],
+    steps: ["Mix baking soda and castile soap in a wide jar.", "Add water a few drops at a time until it feels like frosting.", "Scrub sinks, stovetops and tubs with a sponge, then rinse."],
+    warn: ["Mildly abrasive. Skip it on glass stovetops and polished metal."], keeps: "About 2 weeks" },
+  { id: "plant", name: "Houseplant watering", ad: "Spout", time: "1 min", base: 1000,
+    ing: [["Room-temperature water", 1000]],
+    steps: ["Push a finger into the soil. Water only if the top 2 to 3 cm is dry.", "Pour slowly at the base of the plant, not over the leaves.", "Stop when water runs out of the drainage hole.", "Empty the saucer after 15 minutes so the roots don't sit in water."],
+    warn: ["Rinse the bottle well first. Never use a bottle that held cleaner or chemicals for plants."], keeps: "Refill anytime" },
+  { id: "oil", name: "Kitchen oil refill", ad: "Pourer", time: "5 min", base: 500,
+    ing: [["Cooking oil from a bulk container", 500]],
+    steps: ["Wash the glass bottle and let it dry completely. Water left inside makes oil spoil faster.", "Fill using a funnel.", "Screw on the pourer and store away from the stove's heat."],
+    warn: ["Use a glass bottle that held food before, never a cleaner bottle.", "Printed parts aren't certified food-safe. Wash the pourer often in hot soapy water, or use a store-bought pour spout for oil."], keeps: "Use within a few months" },
+];
+const ADS = ["All", "Pump", "Pourer", "Spout", "Jar"];
+
+const ICON = {
+  Pump: '<rect x="15" y="16" width="14" height="24" rx="4" fill="var(--g)"/><rect x="19" y="11" width="6" height="6" fill="var(--g)"/><rect x="17" y="8" width="10" height="3" fill="var(--am)"/><rect x="21" y="3" width="2" height="5" fill="var(--am)"/><rect x="18" y="2" width="12" height="3" rx="1" fill="var(--am)"/>',
+  Pourer: '<rect x="14" y="18" width="16" height="22" rx="4" fill="var(--g)"/><rect x="19" y="10" width="6" height="9" fill="var(--g)"/><path d="M19 10 L25 10 L30 4 L27 3 Z" fill="var(--am)"/>',
+  Spout: '<rect x="12" y="20" width="18" height="20" rx="4" fill="var(--g)"/><rect x="18" y="13" width="6" height="8" fill="var(--g)"/><path d="M24 14 L38 6 L39 9 L25 17 Z" fill="var(--am)"/>',
+  Jar: '<rect x="11" y="15" width="22" height="25" rx="5" fill="var(--g)"/><rect x="12" y="10" width="20" height="6" rx="1" fill="var(--am)"/>',
+};
+const icon = (a) => `<svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="var(--tint)"/>${ICON[a]}</svg>`;
+
+// unit display: mL first, US kitchen measure second
+const frac = (x) => { const q = Math.round(x * 4) / 4; const w = Math.floor(q); const f = { 0: "", 0.25: "¼", 0.5: "½", 0.75: "¾" }[q - w]; return (w ? w : "") + f || "0"; };
+function us(ml) {
+  if (ml >= 59) return frac(ml / 236.6) + " cup";
+  if (ml >= 14) return frac(ml / 14.8) + " tbsp";
+  return frac(ml / 4.93) + " tsp";
+}
+
+let state = { ad: "All", q: "", sel: "hand", size: 250, done: {} };
+function renderList() {
+  const q = state.q.toLowerCase();
+  const items = RECIPES.filter((r) => (state.ad === "All" || r.ad === state.ad) && (!q || (r.name + " " + r.ing.map((i) => i[0]).join(" ")).toLowerCase().includes(q)));
+  $("#filters").innerHTML = ADS.map((a) => `<button class="chip" type="button" data-ad="${a}" aria-pressed="${state.ad === a}">${a === "Jar" ? "No adapter" : a}</button>`).join("");
+  $("#rlist").innerHTML = items.length ? items.map((r) => `<button class="ritem" type="button" data-id="${r.id}" aria-current="${r.id === state.sel}">${icon(r.ad)}<span><b>${r.name}</b><span class="small">${r.ad === "Jar" ? "Wide jar" : r.ad + " adapter"} · ${r.time}</span></span></button>`).join("") : '<p class="small">No recipe matches that. Try "castile" or "vinegar".</p>';
+}
+function renderRecipe() {
+  const r = RECIPES.find((x) => x.id === state.sel);
+  const f = state.size / r.base;
+  const done = state.done[r.id] || [];
+  $("#rd").innerHTML = `
+    <span class="tag">${r.ad === "Jar" ? "No adapter, wide jar" : r.ad + " adapter"}</span>
+    <h3>${r.name}</h3>
+    <p class="small" style="margin:0">${r.time} · keeps ${r.keeps.toLowerCase()}</p>
+    <div class="sizes" role="group" aria-label="Bottle size">
+      ${[250, 500, 750, 1000].map((s) => `<button class="chip" type="button" data-size="${s}" aria-pressed="${state.size === s}">${s} mL</button>`).join("")}
+      <input type="number" id="csize" min="50" max="4000" step="10" value="${state.size}" aria-label="Custom bottle size in mL">
+    </div>
+    <table class="ing"><tbody>${r.ing.map(([n, ml, drops]) => drops
+      ? `<tr><td>${n}</td><td class="amt">${Math.max(1, Math.round(drops * f))} drops</td><td class="us"></td></tr>`
+      : `<tr><td>${n}</td><td class="amt">${Math.round(ml * f)} mL</td><td class="us">${us(ml * f)}</td></tr>`).join("")}</tbody></table>
+    <h3 style="font-size:20px;margin-bottom:8px">Steps</h3>
+    <ol class="steps">${r.steps.map((s, i) => `<li><label><input type="checkbox" data-step="${i}" ${done.includes(i) ? "checked" : ""}><span><b>${i + 1}.</b> ${s}</span></label></li>`).join("")}</ol>
+    <div class="warn"><b>Before you start</b><ul>${r.warn.map((w) => `<li>${w}</li>`).join("")}</ul></div>
+    <div class="rowbtns"><button class="btn am" type="button" id="logthis">Log a refill of this</button><button class="btn alt" type="button" id="resetsteps">Reset steps</button><span class="copied" id="rmsg" role="status"></span></div>`;
+}
+$("#filters").addEventListener("click", (e) => { const b = e.target.closest("[data-ad]"); if (!b) return; state.ad = b.dataset.ad; renderList(); });
+$("#q").addEventListener("input", (e) => { state.q = e.target.value; renderList(); });
+$("#rlist").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (!b) return; state.sel = b.dataset.id; state.size = RECIPES.find((r) => r.id === state.sel).base; renderList(); renderRecipe(); if (innerWidth < 760) $("#rd").scrollIntoView({ behavior: "smooth" }); });
+$("#rd").addEventListener("click", (e) => {
+  const s = e.target.closest("[data-size]");
+  if (s) { state.size = +s.dataset.size; renderRecipe(); return; }
+  if (e.target.id === "resetsteps") { state.done[state.sel] = []; store.set("done", state.done); renderRecipe(); }
+  if (e.target.id === "logthis") { addRefill("Bottle from the recycling bin", RECIPES.find((r) => r.id === state.sel).name); $("#rmsg").textContent = "Logged. Check Impact."; }
+});
+$("#rd").addEventListener("change", (e) => {
+  if (e.target.id === "csize") { const v = +e.target.value; if (v >= 50) { state.size = v; renderRecipe(); } }
+  if (e.target.dataset.step != null) { const i = +e.target.dataset.step; const d = new Set(state.done[state.sel] || []); e.target.checked ? d.add(i) : d.delete(i); state.done[state.sel] = [...d]; store.set("done", state.done); }
+});
+
+// fit finder
+const FIN = [18, 20, 22, 24, 28, 33, 38, 43, 48, 53];
+function fit() {
+  const T = +$("#tmm").value, E = +$("#emm").value, type = $("#btype").value, pump = +$("#pump").value;
+  let html;
+  if (!T || T < 10) { $("#fitres").innerHTML = '<div><div class="big">?</div><p>Type the thread diameter T in millimetres.</p></div>'; return; }
+  const near = FIN.reduce((a, b) => Math.abs(b - T) < Math.abs(a - T) ? b : a);
+  const off = Math.abs(near - T);
+  const pco = type === "soda" && T > 26 && T < 29;
+  const label = pco ? "28 mm PCO" : off <= 1 ? near + " mm" : "Custom";
+  let what;
+  if (pco) what = `Soda and water bottles use the PCO 1881 or 1810 neck, not the cosmetic 410 thread. Print a PCO-to-${pump}/410 adapter and seal it with an O-ring.`;
+  else if (off > 1) what = `T is ${off.toFixed(1)} mm from the nearest standard size. Model the thread from your own measurements and print a short test ring before the full adapter.`;
+  else if (near === pump) what = `Same size as your ${pump}/410 pump. The pump may screw straight on. Check the thread style, then add an O-ring if it weeps.`;
+  else what = `Print a ${near} mm to ${pump}/410 adapter: bottle thread on the bottom, pump thread on top, an O-ring at each joint.`;
+  const wall = E && T > E ? ((T - E) / 2).toFixed(1) : null;
+  html = `<div><div class="big">${label}</div><p>${what}</p>${wall ? `<p class="small" style="color:#b9ccc6">Thread depth about ${wall} mm. Pick an O-ring whose inner diameter is just under E (${E.toFixed(1)} mm).</p>` : ""}</div>
+    <svg viewBox="0 0 120 150" aria-hidden="true"><rect x="10" y="80" width="100" height="70" rx="10" fill="#2e5148"/><path d="M10 82 L42 52 L78 52 L110 82Z" fill="#2e5148"/><rect x="42" y="20" width="36" height="34" fill="#2e5148"/>${[24, 34, 44].map((y) => `<path d="M38 ${y} L82 ${y - 4} L82 ${y} L38 ${y + 4}Z" fill="#7fd6c2"/>`).join("")}<rect x="34" y="6" width="52" height="16" rx="3" fill="#f2a541"/><text x="60" y="76" text-anchor="middle" font-family="Montserrat" font-weight="700" font-size="13" fill="#fff">T ${T.toFixed(1)}</text></svg>`;
+  $("#fitres").innerHTML = html;
+  store.set("fit", { T, E, type, pump });
+}
+["tmm", "emm", "btype", "pump"].forEach((id) => $("#" + id).addEventListener("input", fit));
+$("#fitform").addEventListener("submit", (e) => e.preventDefault());
+
+// leak tests
+const SAMPLE = [
+  { id: 1, sample: true, date: "2026-12-08", ver: "v1", ad: "Pump cap", mat: "PLA", oring: "No", sec: 60, pumps: 20, drips: 6, note: "Sample row: weeped at the rim after 30 s" },
+  { id: 2, sample: true, date: "2026-12-09", ver: "v2", ad: "Pump cap", mat: "PETG", oring: "Yes", sec: 60, pumps: 20, drips: 0, note: "Sample row: dry towel" },
+];
+let tests = store.get("tests", SAMPLE);
+function renderTests() {
+  const mine = tests.filter((t) => !t.sample), onlySample = !mine.length && tests.length;
+  const set = onlySample ? tests : mine;
+  const real = set.length, pass = set.filter((t) => +t.drips === 0).length;
+  const pct = real ? Math.round((pass / real) * 100) : 0;
+  $("#tsum").innerHTML = `<div><b>${real}</b><span class="small">${onlySample ? "sample tests" : "tests run"}</span></div><div><b>${pass}</b><span class="small">passed</span></div><div><b>${pct}%</b><span class="small">pass rate${onlySample ? ", sample data" : ""}</span></div>`;
+  $("#tbar").style.width = pct + "%";
+  $("#tlog").innerHTML = `<thead><tr><th>Date</th><th>Version</th><th>Setup</th><th>Drips</th><th>Result</th><th>Notes</th><th></th></tr></thead><tbody>${
+    tests.length ? tests.map((t) => `<tr><td data-l="Date" class="n">${esc(t.date)}</td><td data-l="Version">${esc(t.ver)}${t.sample ? ' <span class="tag">Sample</span>' : ""}</td><td data-l="Setup">${esc(t.ad)}, ${esc(t.mat)}, O-ring ${esc(t.oring.toLowerCase())}</td><td data-l="Drips" class="n">${esc(t.drips)}</td><td data-l="Result">${+t.drips === 0 ? '<span class="ok">Pass</span>' : '<span class="no">Leak</span>'}</td><td data-l="Notes">${esc(t.note)}</td><td><button class="x" type="button" data-del="${t.id}" aria-label="Delete test">Delete</button></td></tr>`).join("")
+    : '<tr><td colspan="7" class="small">No tests yet. Run your first one and save it here.</td></tr>'}</tbody>`;
+  $("#tsamp").hidden = !tests.some((t) => t.sample);
+  renderImpact();
+}
+$("#tdate").value = today();
+$("#tform").addEventListener("submit", (e) => {
+  e.preventDefault();
+  tests = tests.filter((t) => !t.sample);
+  tests.push({ id: Date.now(), date: $("#tdate").value || today(), ver: $("#tver").value || "v1", ad: $("#tad").value, mat: $("#tmat").value, oring: $("#toring").value, sec: +$("#tsec").value, pumps: +$("#tpumps").value, drips: +$("#tdrips").value, note: $("#tnote").value.trim() });
+  tests.sort((a, b) => (a.date < b.date ? -1 : 1));
+  store.set("tests", tests); $("#tnote").value = ""; renderTests();
+  $("#tmsg").textContent = "Saved. Sample rows removed.";
+});
+$("#tlog").addEventListener("click", (e) => { const b = e.target.closest("[data-del]"); if (!b) return; tests = tests.filter((t) => String(t.id) !== b.dataset.del); store.set("tests", tests); renderTests(); });
+$("#tsamp").addEventListener("click", () => { tests = tests.filter((t) => !t.sample); store.set("tests", tests); renderTests(); });
+$("#tcsv").addEventListener("click", async () => {
+  const q = (v) => `"${String(v).replace(/"/g, '""')}"`;
+  const csv = ["date,version,adapter,material,o_ring,seconds_inverted,pumps,drips,result,notes", ...tests.filter((t) => !t.sample).map((t) => [t.date, t.ver, t.ad, t.mat, t.oring, t.sec, t.pumps, t.drips, +t.drips === 0 ? "pass" : "leak", t.note].map(q).join(","))].join("\n");
+  try { await navigator.clipboard.writeText(csv); $("#tmsg").textContent = "Copied. Paste into Google Sheets."; } catch (err) { $("#tmsg").textContent = "Copy was blocked by the browser."; }
+});
+
+// impact
+let refills = store.get("refills", []);
+let grams = store.get("grams", null);
+function addRefill(bottle, rec) { refills.push({ id: Date.now(), date: today(), bottle, rec }); store.set("refills", refills); renderImpact(); }
+function renderImpact() {
+  const n = refills.length;
+  const bottles = new Set(refills.map((r) => r.bottle.trim().toLowerCase())).size;
+  const g = grams ? Math.round(n * grams) : null;
+  $("#kpis").innerHTML = `<div class="kpi"><b>${n}</b><span class="small">refills logged</span></div><div class="kpi"><b>${bottles}</b><span class="small">bottles given a second job</span></div><div class="kpi"><b>${g == null ? "Weigh one" : g + " g"}</b><span class="small">${g == null ? "Enter a store bottle's weight below" : "plastic not bought, at " + grams + " g per bottle"}</span></div>`;
+  const realT = tests.filter((t) => !t.sample);
+  $("#stats").innerHTML = `<div><b>${n}</b><span>${n === 1 ? "refill" : "refills"}</span></div><div><b>${bottles}</b><span>${bottles === 1 ? "bottle" : "bottles"} reused</span></div><div><b>${realT.length ? Math.round(realT.filter((t) => +t.drips === 0).length / realT.length * 100) + "%" : "None yet"}</b><span>leak tests passed</span></div>`;
+  $("#hist").innerHTML = n ? refills.slice().reverse().slice(0, 12).map((r) => `<li><span><b>${esc(r.bottle)}</b> · ${esc(r.rec)}</span><span class="small" style="white-space:nowrap">${esc(r.date)}</span></li>`).join("") : '<li class="small">No refills yet. Make a recipe and log it.</li>';
+  drawShelf(n);
+}
+$("#irec").innerHTML = RECIPES.map((r) => `<option>${r.name}</option>`).join("");
+$("#iform").addEventListener("submit", (e) => { e.preventDefault(); addRefill($("#ibottle").value.trim() || "Bottle", $("#irec").value); $("#ibottle").value = ""; });
+$("#igram").value = grams ?? "";
+$("#igram").addEventListener("input", (e) => { const v = +e.target.value; grams = v > 0 ? v : null; store.set("grams", grams); renderImpact(); });
+let armed = false;
+$("#ireset").addEventListener("click", () => {
+  if (!armed) { armed = true; $("#ireset").textContent = "Tap again to clear"; $("#iconfirm").textContent = ""; setTimeout(() => { armed = false; $("#ireset").textContent = "Clear my refills"; }, 4000); return; }
+  refills = []; store.set("refills", refills); armed = false; $("#ireset").textContent = "Clear my refills"; renderImpact();
+});
+
+// shelf picture
+const shelfSvg = $("#shelf");
+let shelfN = 0;
+function drawShelf(n) {
+  shelfN = n;
+  const W = shelfSvg.clientWidth || 600, H = shelfSvg.clientHeight || 230;
+  const rows = 2, per = Math.max(6, Math.floor(W / 46));
+  const bw = Math.min(30, (W / per) * 0.62), gap = W / per;
+  const rowH = H / rows;
+  const shapes = ["std", "tall", "jar", "std", "round"];
+  let out = "";
+  for (let r = 0; r < rows; r++) {
+    const base = rowH * (r + 1) - 10;
+    out += `<rect x="0" y="${base}" width="${W}" height="7" rx="2" fill="#2e5148"/>`;
+    for (let i = 0; i < per; i++) {
+      const k = r * per + i, filled = k < n, sh = shapes[(k * 7 + r) % shapes.length];
+      const h = (sh === "tall" ? 0.86 : sh === "jar" ? 0.5 : 0.7) * (rowH - 24);
+      const w = sh === "jar" ? bw * 1.25 : sh === "round" ? bw * 1.1 : bw;
+      const x = gap * i + gap / 2 - w / 2, y = base - h;
+      const col = filled ? "#0e7c66" : "none", st = filled ? "#0e7c66" : "#4f7a70";
+      const nw = sh === "jar" ? w * 0.8 : w * 0.38, nh = sh === "jar" ? 4 : h * 0.2;
+      out += `<g><rect x="${x}" y="${y + nh + 4}" width="${w}" height="${h - nh - 4}" rx="${w * 0.22}" fill="${col}" stroke="${st}" stroke-width="2"/><rect x="${x + (w - nw) / 2}" y="${y}" width="${nw}" height="${nh + 6}" fill="${col}" stroke="${st}" stroke-width="2"/>`;
+      if (filled) out += `<rect x="${x + (w - nw) / 2 - 2}" y="${y - 5}" width="${nw + 4}" height="6" rx="1" fill="#f2a541"/>`;
+      out += `</g>`;
+    }
+  }
+  if (!n) out += `<text x="${W / 2}" y="${rowH - 30}" text-anchor="middle" font-family="DM Sans" font-size="15" fill="#b9ccc6" style="paint-order:stroke;stroke:#10302a;stroke-width:6px">Log a refill and the first bottle fills in</text>`;
+  shelfSvg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  shelfSvg.innerHTML = out;
+}
+const shelfRO = new ResizeObserver(() => drawShelf(shelfN));
+shelfRO.observe(shelfSvg);
+
+// QR
+$("#qgo").addEventListener("click", () => {
+  const u = $("#qurl").value.trim();
+  const box = $("#qr");
+  if (!/^https?:\/\//.test(u)) { box.innerHTML = '<span class="small" style="color:#b3261e">Paste a full link that starts with https://</span>'; return; }
+  box.innerHTML = "";
+  if (window.QRCode) { new QRCode(box, { text: u, width: 220, height: 220, colorDark: "#10302a", colorLight: "#ffffff" }); store.set("qurl", u); }
+  else box.innerHTML = '<span class="small">The QR library did not load. Check your connection.</span>';
+});
+$("#qurl").value = store.get("qurl", "");
+
+// tabs routed on the hash
+const VIEWS = ["recipes", "fit", "tests", "impact", "about"];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "recipes";
+  document.querySelectorAll("section[data-view]").forEach((s) => s.classList.toggle("on", s.dataset.view === v));
+  document.querySelectorAll("#tabs a").forEach((a) => a.setAttribute("aria-current", a.getAttribute("href") === "#" + v ? "page" : "false"));
+}
+addEventListener("hashchange", route);
+
+// boot
+state.done = store.get("done", {});
+const f0 = store.get("fit", null);
+if (f0) { $("#tmm").value = f0.T; $("#emm").value = f0.E; $("#btype").value = f0.type; $("#pump").value = f0.pump; }
+route(); renderList(); renderRecipe(); fit(); renderTests(); renderImpact();
+}
+</script>
+</body>
+</html>
